@@ -1,0 +1,11 @@
+melsec-mc-kotlin
+Copyright 2026 plcmanjp
+
+Original sources in this project are provided under the Apache License 2.0.
+Rights in the Gradle Wrapper, build tools, and dependencies belong to their respective copyright holders.
+See THIRD_PARTY_NOTICES.md for external component sources and licenses.
+
+MELSEC and Mitsubishi Electric are trademarks of their respective owners.
+This project is an independent implementation and is not provided or certified by Mitsubishi Electric.
+
+Korean translation: NOTICE.ko.md
