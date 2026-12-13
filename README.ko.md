@@ -6,7 +6,7 @@ Mitsubishi MELSEC PLC의 MC Protocol 3E/4E 프레임을 다루는 Kotlin/JVM 라
 
 [![CI](https://github.com/plcmanjp/melsec-mc-kotlin/actions/workflows/ci.yml/badge.svg)](https://github.com/plcmanjp/melsec-mc-kotlin/actions/workflows/ci.yml)
 
-이 프로젝트는 Mitsubishi Electric의 공식 제품이나 인증 라이브러리가 아닌 독립 구현입니다. 현재 버전은 `0.2.0`이며 0.x 버전에서 API가 변경될 수 있습니다.
+이 프로젝트는 Mitsubishi Electric의 공식 제품이나 인증 라이브러리가 아닌 독립 구현입니다. `main` 브랜치는 `0.2.0`으로 빌드되며, 이 버전은 아직 태그나 릴리스로 배포하지 않았습니다. 마지막 태그 릴리스는 `v0.1.0`입니다. 0.x 버전에서 API가 변경될 수 있습니다.
 
 ## 구성과 지원 범위
 

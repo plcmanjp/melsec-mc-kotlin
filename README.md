@@ -6,7 +6,7 @@ A Kotlin/JVM library for MC Protocol 3E/4E communication with Mitsubishi MELSEC 
 
 [![CI](https://github.com/plcmanjp/melsec-mc-kotlin/actions/workflows/ci.yml/badge.svg)](https://github.com/plcmanjp/melsec-mc-kotlin/actions/workflows/ci.yml)
 
-This is an independent implementation, not an official or certified Mitsubishi Electric product. The current version is `0.2.0`. APIs may change during the 0.x series.
+This is an independent implementation, not an official or certified Mitsubishi Electric product. The `main` branch builds version `0.2.0`, which has not been tagged or released yet. The latest tagged release is `v0.1.0`. APIs may change during the 0.x series.
 
 ## Modules and supported features
 
