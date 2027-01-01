@@ -6,7 +6,23 @@ Mitsubishi MELSEC PLC의 MC Protocol 3E/4E 프레임을 다루는 Kotlin/JVM 라
 
 [![CI](https://github.com/plcmanjp/melsec-mc-kotlin/actions/workflows/ci.yml/badge.svg)](https://github.com/plcmanjp/melsec-mc-kotlin/actions/workflows/ci.yml)
 
-이 프로젝트는 Mitsubishi Electric의 공식 제품이나 인증 라이브러리가 아닌 독립 구현입니다. `main` 브랜치는 `0.2.0`으로 빌드되며, 이 버전은 아직 태그나 릴리스로 배포하지 않았습니다. 마지막 태그 릴리스는 `v0.1.0`입니다. 0.x 버전에서 API가 변경될 수 있습니다.
+Mitsubishi Electric과 독립적으로 개발한 프로젝트입니다. 0.x에서는 API가 바뀔 수 있습니다.
+
+## 빌드 없이 실행하기
+
+[GitHub Releases](https://github.com/plcmanjp/melsec-mc-kotlin/releases/latest)에서 CLI ZIP 또는 TAR를 내려받아 풉니다. Java 17 이상이 필요합니다. 라이브러리 JAR와 소스 JAR도 같은 Release에 있습니다. 각 파일의 SHA-256을 함께 제공합니다.
+
+**0.1.0 사용자**는 0.2.0에서 패키지 이름이 `melsecmckotlin`으로 바뀌므로 아래 전환 안내에 따라 import를 수정하고 다시 빌드하세요.
+
+[시뮬레이터](https://github.com/plcmanjp/melsec-mc-simulator/releases/latest)에서 MELSEC-Q, TCP 5007을 선택하고 **호환 데모 자동값**을 켠 뒤 서버를 시작하세요. 압축을 푼 CLI 폴더에서 다음 명령을 실행하면 D100부터 5워드를 읽습니다.
+
+```powershell
+.\bin\melsec-cli.bat --ip 127.0.0.1 --port 5007 read --device D100 --count 5
+```
+
+데모 값은 시간에 따라 변합니다. 화면 아래의 로그에서 `READ D100 x5`와 정상 종료 코드 `0000`을 확인할 수 있습니다.
+
+![Kotlin CLI의 5워드 읽기 결과](https://raw.githubusercontent.com/plcmanjp/melsec-mc-kotlin/main/docs/client.png)
 
 ## 구성과 지원 범위
 

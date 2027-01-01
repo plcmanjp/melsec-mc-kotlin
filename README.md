@@ -6,7 +6,23 @@ A Kotlin/JVM library for MC Protocol 3E/4E communication with Mitsubishi MELSEC 
 
 [![CI](https://github.com/plcmanjp/melsec-mc-kotlin/actions/workflows/ci.yml/badge.svg)](https://github.com/plcmanjp/melsec-mc-kotlin/actions/workflows/ci.yml)
 
-This is an independent implementation, not an official or certified Mitsubishi Electric product. The `main` branch builds version `0.2.0`, which has not been tagged or released yet. The latest tagged release is `v0.1.0`. APIs may change during the 0.x series.
+This independent project is unaffiliated with Mitsubishi Electric. APIs may change during 0.x.
+
+## Run without building
+
+Download the CLI ZIP or TAR from [GitHub Releases](https://github.com/plcmanjp/melsec-mc-kotlin/releases/latest) and extract it. Use Java 17 or later. The same release provides the core JAR, sources JAR and SHA-256 files.
+
+**Upgrading from 0.1.0?** Version 0.2.0 changes the package root to `melsecmckotlin`. Update imports and recompile as described below.
+
+Start the [simulator](https://github.com/plcmanjp/melsec-mc-simulator/releases/latest) with MELSEC-Q on TCP 5007 and enable **호환 데모 자동값**. From the extracted CLI folder, read five words starting at D100.
+
+```powershell
+.\bin\melsec-cli.bat --ip 127.0.0.1 --port 5007 read --device D100 --count 5
+```
+
+Demo values change over time. The simulator log shows `READ D100 x5` with end code `0000`.
+
+![Simulator after a five-word Kotlin CLI read](https://raw.githubusercontent.com/plcmanjp/melsec-mc-kotlin/main/docs/client.png)
 
 ## Modules and supported features
 
