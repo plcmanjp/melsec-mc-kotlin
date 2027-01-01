@@ -1,0 +1,27 @@
+name: Compare Kotlin and .NET JSON reads
+description: Check the Kotlin CLI ZIP against a reviewed .NET peer and a pinned loopback simulator
+inputs:
+  distribution:
+    description: Folder containing one Kotlin CLI ZIP
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Check out .NET 0.3.0 and the shared verification scripts
+      uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        repository: plcmanjp/melsec-mc-dotnet
+        ref: 7fc9b40699b3546bc511b86e45032fdb06046d41
+        path: peer-dotnet
+        persist-credentials: false
+    - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1
+      with:
+        dotnet-version: '10.0.x'
+    - name: Compare the extracted CLI over TCP and UDP
+      shell: pwsh
+      env:
+        DISTRIBUTION: ${{ inputs.distribution }}
+      run: |
+        $archives = @(Get-ChildItem -LiteralPath $env:DISTRIBUTION -Filter 'melsec-cli-*.zip' -File)
+        if ($archives.Count -ne 1) { throw 'Expected one candidate Kotlin CLI ZIP' }
+        ./peer-dotnet/tests/verify_clients.ps1 -KotlinZip $archives[0].FullName

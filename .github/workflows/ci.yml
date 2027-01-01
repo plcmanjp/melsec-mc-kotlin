@@ -43,3 +43,8 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: .\dist\melsec-cli\bin\melsec-cli.bat --help
+      - name: Compare packaged Kotlin CLI with .NET on loopback
+        if: runner.os == 'Windows'
+        uses: ./.github/actions/compare-clients
+        with:
+          distribution: dist
