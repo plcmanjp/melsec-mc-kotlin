@@ -8,6 +8,26 @@ A Kotlin/JVM library for MC Protocol 3E/4E communication with Mitsubishi MELSEC 
 
 This independent project is unaffiliated with Mitsubishi Electric. APIs may change during 0.x.
 
+## Read as JSON
+
+Extract the CLI ZIP and use Java 17 or later.
+
+```powershell
+.\bin\melsec-cli.bat read --device D100 --count 1 --json
+```
+
+```json
+{"ok":true,"device":"D100","index":100,"radix":10,"values":[1234],"endCode":"0000"}
+```
+
+The example assumes D100 is 1234. JSON reads default to 127.0.0.1 TCP 5007. Override via `--ip`, `--port` or `--udp`. Use `--device M100 --bit` for one bit. ZR input is hexadecimal. The index field is the numeric device offset. JSON mode rejects writes. Exit codes are 0 for success, 1 for exchange failure and 2 for invalid arguments.
+
+```json
+{"ok":false,"error":"end_code","endCode":"0051"}
+```
+
+Error categories are `arguments`, `connection`, `timeout`, `protocol`, `end_code`. Without a PLC end code, endCode is null.
+
 ## Run without building
 
 Download the CLI ZIP or TAR from [GitHub Releases](https://github.com/plcmanjp/melsec-mc-kotlin/releases/latest) and extract it. Use Java 17 or later. The same release provides the core JAR, sources JAR and SHA-256 files.
@@ -67,6 +87,8 @@ If test classes fail to load on Windows, try a fresh checkout in a short ASCII-o
 
 ## Use from another JVM project
 
+When using the release JAR directly, include the Kotlin standard library and `org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.1`.
+
 The library is not currently published to a Maven repository. You can pin a reviewed Git commit or tag and use that source checkout through a Gradle composite build. Add this to the consuming project's `settings.gradle.kts`:
 
 ```kotlin
@@ -77,7 +99,7 @@ Configure Kotlin/JVM and Maven Central in the consuming project, then add this d
 
 ```kotlin
 dependencies {
-    implementation("com.plciocheck:melsec-mc:0.2.0")
+    implementation("com.plciocheck:melsec-mc:0.3.0")
 }
 ```
 
@@ -87,7 +109,7 @@ The composite build substitutes this coordinate with the local project. It is no
 
 Version `0.2.0` changes the Kotlin/JVM package root from `com.plciocheck.melsecmc` to `melsecmckotlin`. Update imports and any fully qualified class names, then recompile consuming code. Previously compiled consumers are not binary compatible with the new package names.
 
-With the composite build above, update the dependency to `com.plciocheck:melsec-mc:0.2.0`. The Gradle group remains `com.plciocheck`; the repository, module names, and MC communication behavior are unchanged. The `v0.1.0` tag retains the previous packages and version.
+With the composite build above, update the dependency to `com.plciocheck:melsec-mc:0.3.0`. The Gradle group remains `com.plciocheck`; the repository, module names, and MC communication behavior are unchanged. The `v0.1.0` tag retains the previous packages and version.
 
 ## Kotlin read example
 

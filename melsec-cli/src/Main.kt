@@ -170,6 +170,7 @@ internal suspend fun runCli(
     errorOutput: (String) -> Unit = { System.err.println(it) },
     exchange: suspend (CliArgs, ByteArray) -> ByteArray = ::exchangeFrame,
 ): Int {
+    if ("--json" in tokens) return runJson(tokens, output, exchange)
     if (tokens.isEmpty() || (tokens.size == 1 && tokens[0] in setOf("--help", "-h"))) {
         output(usageText())
         return 0
@@ -278,6 +279,7 @@ melsec-cli: Mitsubishi MELSEC MC Protocol CLI (3E Binary TCP/UDP)
 
 옵션:
   --help, -h       단독으로 지정하면 도움말을 표시합니다.
+  --json          읽기 결과 또는 오류를 JSON 한 줄로 표시합니다. 기본 IP는 127.0.0.1, 포트는 5007입니다.
   --ip <IP>       PLC의 IPv4 또는 IPv6 숫자 주소를 지정하세요.
   --port <PORT>   1..65535 포트를 지정하세요. 기본값은 1025입니다. PLC 설정과 맞추세요.
   --udp           UDP를 사용합니다. 기본값은 TCP입니다.
@@ -312,3 +314,54 @@ melsec-cli: Mitsubishi MELSEC MC Protocol CLI (3E Binary TCP/UDP)
 """.trimIndent()
 
 fun printUsage() = println(usageText())
+
+// Only fixed error codes and validated device identifiers enter this JSON protocol.
+private suspend fun runJson(
+    tokens: Array<String>, output: (String) -> Unit,
+    exchange: suspend (CliArgs, ByteArray) -> ByteArray,
+): Int {
+    fun fail(code: String, endCode: String = "null", exit: Int = 1): Int {
+        output("""{"ok":false,"error":"$code","endCode":$endCode}""")
+        return exit
+    }
+    val args: CliArgs
+    val tx: ByteArray
+    try {
+        require(tokens.count { it == "--json" } == 1)
+        val plain = tokens.filterNot { it == "--json" }.toMutableList()
+        if ("--ip" !in plain) plain.addAll(listOf("--ip", "127.0.0.1"))
+        if ("--port" !in plain) plain.addAll(listOf("--port", "5007"))
+        args = parseArgs(plain.toTypedArray())
+        require(args.command == "read")
+        tx = buildTxFrame(args)
+    } catch (_: IllegalArgumentException) {
+        return fail("arguments", exit = 2)
+    } catch (_: McProtocolException) {
+        return fail("arguments", exit = 2)
+    }
+    return try {
+        val rx = exchange(args, tx)
+        if (rx.size < 11 || rx[0] != 0xD0.toByte() || rx[1] != 0.toByte() ||
+            (2..6).any { rx[it] != tx[it] }) return fail("protocol")
+        formatResponse(args, rx) // Same strict header, length, end code and nibble checks as text mode.
+        val values = if (args.bit) McFrameDecoder().decodeBitReadResponse(rx, args.count)
+            .joinToString(",") { if (it) "1" else "0" }
+        else McFrameDecoder().decodeResponse(rx).words.joinToString(",")
+        val radix = if (args.device.isHexNotation) 16 else 10
+        output("""{"ok":true,"device":"${args.device}","index":${args.device.number},"radix":$radix,"values":[$values],"endCode":"0000"}""")
+        0
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: ResponseTimeoutException) {
+        fail("timeout")
+    } catch (_: ConnectionException) {
+        fail("connection")
+    } catch (e: McProtocolException) {
+        val code = e.endCode
+        if (code != null) fail("end_code", "\"%04X\"".format(code)) else fail("protocol")
+    } catch (_: java.io.IOException) {
+        fail("connection")
+    } catch (_: Exception) {
+        fail("protocol")
+    }
+}

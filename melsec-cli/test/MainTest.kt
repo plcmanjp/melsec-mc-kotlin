@@ -16,6 +16,27 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class MainTest {
+    @Test
+    fun jsonReadAndDenial() = runBlocking {
+        val lines = mutableListOf<String>()
+        assertEquals(0, runCli(arrayOf("read","--device","D100","--json"), { lines.add(it) }) { args, _ ->
+            assertEquals("127.0.0.1", args.ip)
+            assertEquals(5007, args.port)
+            response(0x34, 0x12)
+        })
+        assertEquals("""{"ok":true,"device":"D100","index":100,"radix":10,"values":[4660],"endCode":"0000"}""", lines.single())
+        lines.clear()
+        assertEquals(1, runCli(read("--json"), { lines.add(it) }) { _, _ ->
+            response(0x34, 0x12).apply { this[2] = 1 }
+        })
+        assertEquals("""{"ok":false,"error":"protocol","endCode":null}""", lines.single())
+        for (tokens in listOf(write() + "--json", read("--json","--json"))) {
+            lines.clear()
+            assertEquals(2, runCli(tokens, { lines.add(it) }) { _, _ -> error("network") })
+            assertTrue(lines.single().contains("arguments"))
+        }
+    }
+
     private fun read(vararg options: String) = arrayOf("--ip", "192.0.2.10", "read", "--device", "D0", *options)
     private fun write(device: String = "D0", values: String = "1", allow: Boolean = true, vararg options: String): Array<String> =
         arrayOf("--ip", "192.0.2.10", "write", "--device", device, "--values", values,

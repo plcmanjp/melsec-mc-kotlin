@@ -8,6 +8,26 @@ Mitsubishi MELSEC PLC의 MC Protocol 3E/4E 프레임을 다루는 Kotlin/JVM 라
 
 Mitsubishi Electric과 독립적으로 개발한 프로젝트입니다. 0.x에서는 API가 바뀔 수 있습니다.
 
+## JSON으로 읽기
+
+CLI ZIP을 풀고 Java 17 이상에서 실행하세요.
+
+```powershell
+.\bin\melsec-cli.bat read --device D100 --count 1 --json
+```
+
+```json
+{"ok":true,"device":"D100","index":100,"radix":10,"values":[1234],"endCode":"0000"}
+```
+
+예시는 시뮬레이터의 D100을 1234로 설정한 결과입니다. JSON 읽기는 기본 127.0.0.1 TCP 5007을 사용합니다. `--ip`, `--port`, `--udp`로 변경합니다. 비트 한 점은 `--device M100 --bit`로 읽습니다. ZR은 16진수로 입력하며 index는 실제 주소 번호를 십진수로 표시합니다. JSON 모드에서는 쓰기를 받지 않습니다. 종료 코드는 성공 0, 통신 실패 1, 인수 오류 2입니다.
+
+```json
+{"ok":false,"error":"end_code","endCode":"0051"}
+```
+
+오류 유형은 `arguments`, `connection`, `timeout`, `protocol`, `end_code`입니다. PLC 응답 코드가 없으면 endCode는 null입니다.
+
 ## 빌드 없이 실행하기
 
 [GitHub Releases](https://github.com/plcmanjp/melsec-mc-kotlin/releases/latest)에서 CLI ZIP 또는 TAR를 내려받아 풉니다. Java 17 이상이 필요합니다. 라이브러리 JAR와 소스 JAR도 같은 Release에 있습니다. 각 파일의 SHA-256을 함께 제공합니다.
@@ -67,6 +87,8 @@ Windows에서 테스트 클래스 로딩 오류가 발생하면 동기화 폴더
 
 ## 다른 JVM 프로젝트에서 사용
 
+Release JAR를 직접 추가할 때는 Kotlin 표준 라이브러리와 `org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.1`도 필요합니다.
+
 현재 Maven 저장소에 배포하지 않습니다. 검증한 Git 커밋 또는 태그를 고정한 소스 체크아웃을 Gradle composite build로 연결할 수 있습니다. 소비 프로젝트의 `settings.gradle.kts`에 추가하세요.
 
 ```kotlin
@@ -77,7 +99,7 @@ includeBuild("../melsec-mc-kotlin")
 
 ```kotlin
 dependencies {
-    implementation("com.plciocheck:melsec-mc:0.2.0")
+    implementation("com.plciocheck:melsec-mc:0.3.0")
 }
 ```
 
@@ -87,7 +109,7 @@ dependencies {
 
 `0.2.0`은 Kotlin/JVM 기본 패키지를 `com.plciocheck.melsecmc`에서 `melsecmckotlin`으로 변경합니다. import와 직접 지정한 정규 클래스명을 수정하고 소비 코드를 다시 컴파일하세요. 이전에 컴파일된 소비 코드는 새 패키지와 바이너리 호환되지 않습니다.
 
-위 composite build에서는 의존성을 `com.plciocheck:melsec-mc:0.2.0`으로 변경하세요. Gradle group은 `com.plciocheck`로 유지하며 저장소명, 모듈명과 MC 통신 동작은 같습니다. `v0.1.0` 태그는 이전 패키지와 버전을 보존합니다.
+위 composite build에서는 의존성을 `com.plciocheck:melsec-mc:0.3.0`으로 변경하세요. Gradle group은 `com.plciocheck`로 유지하며 저장소명, 모듈명과 MC 통신 동작은 같습니다. `v0.1.0` 태그는 이전 패키지와 버전을 보존합니다.
 
 ## Kotlin 읽기 예제
 
