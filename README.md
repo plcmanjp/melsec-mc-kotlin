@@ -49,7 +49,7 @@ Demo values change over time. The simulator log shows `READ D100 x5` with end co
 | Module | Purpose |
 |---|---|
 | `melsec-mc` | Device address parsing, frame encoding/decoding, TCP/UDP clients |
-| `melsec-cli` | 3E Binary TCP/UDP examples for reads and explicitly enabled writes |
+| `melsec-cli` | 3E/4E Binary and ASCII JSON reads, explicit 3E Binary writes |
 
 Sources are in each module's `src/` directory and tests are in `test/`. The core keeps only the `device/`, `frame/`, and `transport/` groups. Kotlin package names remain `melsecmckotlin...`; directory depth is independent of those names.
 
@@ -99,7 +99,7 @@ Configure Kotlin/JVM and Maven Central in the consuming project, then add this d
 
 ```kotlin
 dependencies {
-    implementation("com.plciocheck:melsec-mc:0.3.0")
+    implementation("com.plciocheck:melsec-mc:0.4.0")
 }
 ```
 
@@ -109,7 +109,7 @@ The composite build substitutes this coordinate with the local project. It is no
 
 Version `0.2.0` changes the Kotlin/JVM package root from `com.plciocheck.melsecmc` to `melsecmckotlin`. Update imports and any fully qualified class names, then recompile consuming code. Previously compiled consumers are not binary compatible with the new package names.
 
-With the composite build above, update the dependency to `com.plciocheck:melsec-mc:0.3.0`. The Gradle group remains `com.plciocheck`; the repository, module names, and MC communication behavior are unchanged. The `v0.1.0` tag retains the previous packages and version.
+With the composite build above, update the dependency to `com.plciocheck:melsec-mc:0.4.0`. The Gradle group remains `com.plciocheck`; the repository, module names, and MC communication behavior are unchanged. The `v0.1.0` tag retains the previous packages and version.
 
 ## Kotlin read example
 
@@ -140,7 +140,7 @@ For UDP, use `McDatagramClient(config, localPort = ...)`. Set `localPort` only w
 
 ## CLI
 
-The CLI supports 3E Binary only. `--ip` accepts a numeric IPv4 or IPv6 address, not a hostname. Use the core API above for 4E/ASCII. The address `192.0.2.10` below is reserved for documentation and must be replaced with your device address. CLI help and diagnostics currently use Korean.
+CLI reads default to 3E Binary. Use `read --device D100 --json --4e --ascii` for a 4E ASCII read. Both flags are independent and available only for JSON reads. `--ip` accepts a numeric IPv4 or IPv6 address, not a hostname. The address `192.0.2.10` below is reserved for documentation and must be replaced with your device address. CLI help and diagnostics currently use Korean.
 
 ```bash
 # Display help without connecting to a PLC.

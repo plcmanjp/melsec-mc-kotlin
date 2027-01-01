@@ -49,7 +49,7 @@ CLI ZIP을 풀고 Java 17 이상에서 실행하세요.
 | 모듈 | 내용 |
 |---|---|
 | `melsec-mc` | 디바이스 주소 파싱, 프레임 인코더/디코더, TCP/UDP 클라이언트 |
-| `melsec-cli` | 3E Binary TCP/UDP 읽기와 명시적으로 허용한 쓰기 예제 |
+| `melsec-cli` | 3E/4E Binary 및 ASCII JSON 읽기와 명시적으로 허용한 쓰기 예제 |
 
 각 모듈의 소스는 `src/`, 테스트는 `test/`에 있습니다. 코어는 `device/`, `frame/`, `transport/` 기능 폴더만 유지합니다. Kotlin 패키지명은 `melsecmckotlin...`로 유지하며 폴더 깊이와는 별개입니다.
 
@@ -99,7 +99,7 @@ includeBuild("../melsec-mc-kotlin")
 
 ```kotlin
 dependencies {
-    implementation("com.plciocheck:melsec-mc:0.3.0")
+    implementation("com.plciocheck:melsec-mc:0.4.0")
 }
 ```
 
@@ -109,7 +109,7 @@ dependencies {
 
 `0.2.0`은 Kotlin/JVM 기본 패키지를 `com.plciocheck.melsecmc`에서 `melsecmckotlin`으로 변경합니다. import와 직접 지정한 정규 클래스명을 수정하고 소비 코드를 다시 컴파일하세요. 이전에 컴파일된 소비 코드는 새 패키지와 바이너리 호환되지 않습니다.
 
-위 composite build에서는 의존성을 `com.plciocheck:melsec-mc:0.3.0`으로 변경하세요. Gradle group은 `com.plciocheck`로 유지하며 저장소명, 모듈명과 MC 통신 동작은 같습니다. `v0.1.0` 태그는 이전 패키지와 버전을 보존합니다.
+위 composite build에서는 의존성을 `com.plciocheck:melsec-mc:0.4.0`으로 변경하세요. Gradle group은 `com.plciocheck`로 유지하며 저장소명, 모듈명과 MC 통신 동작은 같습니다. `v0.1.0` 태그는 이전 패키지와 버전을 보존합니다.
 
 ## Kotlin 읽기 예제
 
@@ -140,7 +140,7 @@ UDP는 `McDatagramClient(config, localPort = ...)`를 사용합니다. `localPor
 
 ## CLI
 
-CLI는 3E Binary 전용이며 `--ip`에는 IPv4/IPv6 숫자 주소를 받습니다. 호스트 이름은 받지 않습니다. 4E/ASCII는 위 코어 API로 사용하세요. 아래 `192.0.2.10`은 문서용 주소이므로 실제 장비 주소로 바꿔야 합니다. CLI 도움말과 진단 메시지는 현재 한국어로 표시합니다.
+기본 형식은 3E Binary입니다. JSON 읽기에서는 `--4e`와 `--ascii`를 각각 또는 함께 지정합니다. 예를 들어 `read --device D100 --json --4e --ascii`는 4E ASCII 읽기를 실행합니다. `--ip`에는 IPv4/IPv6 숫자 주소를 받습니다. 호스트 이름은 받지 않습니다. 아래 `192.0.2.10`은 문서용 주소이므로 실제 장비 주소로 바꿔야 합니다. CLI 도움말과 진단 메시지는 현재 한국어로 표시합니다.
 
 ```bash
 # 도움말은 PLC에 연결하지 않습니다.

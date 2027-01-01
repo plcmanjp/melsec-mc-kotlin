@@ -17,6 +17,27 @@ import kotlin.test.assertTrue
 
 class MainTest {
     @Test
+    fun jsonFramesAndRejections() = runBlocking {
+        val lines = mutableListOf<String>()
+        val ascii = read("--json", "--ascii", "--4e")
+        val reply = "D4000000000000FF03FF00000800001234"
+        assertEquals(0, runCli(ascii, { lines.add(it) }) { _, tx ->
+            assertEquals("54000000000000FF03FF000018001004010000D 0000000001", tx.decodeToString())
+            reply.encodeToByteArray()
+        })
+        assertTrue(lines.single().contains("[4660]"))
+        for (bad in listOf(reply.replace("D4000000","D4000001"),reply.dropLast(1),
+            reply.replace("03FF","03FE"),reply.dropLast(4)+"+123",reply.replace("0008","0004"))) {
+            lines.clear()
+            assertEquals(1, runCli(ascii, { lines.add(it) }) { _, _ -> bad.encodeToByteArray() })
+            assertTrue(lines.single().contains("protocol"))
+        }
+        for (args in listOf(ascii + "--ascii", ascii + "--4e", write() + listOf("--json","--ascii"))) {
+            assertEquals(2, runCli(args, {}) { _, _ -> error("unexpected exchange") })
+        }
+    }
+
+    @Test
     fun jsonReadAndDenial() = runBlocking {
         val lines = mutableListOf<String>()
         assertEquals(0, runCli(arrayOf("read","--device","D100","--json"), { lines.add(it) }) { args, _ ->

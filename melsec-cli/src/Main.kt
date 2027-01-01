@@ -11,6 +11,8 @@ import melsecmckotlin.device.DeviceCode
 import melsecmckotlin.device.DeviceParser
 import melsecmckotlin.device.DeviceRef
 import melsecmckotlin.frame.EndCode
+import melsecmckotlin.frame.DataMode
+import melsecmckotlin.frame.FrameType
 import melsecmckotlin.frame.McFrameDecoder
 import melsecmckotlin.frame.McFrameEncoder
 import melsecmckotlin.transport.ConnectionConfig
@@ -37,15 +39,20 @@ data class CliArgs(
     val udp: Boolean = false,
     val localPort: Int? = null,
     val allowWrite: Boolean = false,
+    val frameType: FrameType = FrameType.FRAME_3E,
+    val dataMode: DataMode = DataMode.BINARY,
 )
 
 /** 모든 인수 오류는 IllegalArgumentException으로 반환하며 네트워크를 사용하지 않습니다. */
-fun parseArgs(args: Array<String>): CliArgs {
+fun parseArgs(args: Array<String>): CliArgs = parseArgs(args, false)
+
+private fun parseArgs(args: Array<String>, json: Boolean): CliArgs {
     val options = mutableMapOf<String, String>()
     val flags = mutableSetOf<String>()
     var command: String? = null
     val valueOptions = setOf("--ip", "--port", "--device", "--count", "--values", "--localport")
-    val flagOptions = setOf("--bit", "--udp", "--allow-write")
+    val flagOptions = setOf("--bit", "--udp", "--allow-write") +
+        if (json) setOf("--4e", "--ascii") else emptySet()
     var i = 0
     while (i < args.size) {
         val token = args[i++]
@@ -108,6 +115,8 @@ fun parseArgs(args: Array<String>): CliArgs {
         ip, integer("--port", 1025), selectedCommand, device, integer("--count", 1), bit,
         values, "--udp" in flags, options["--localport"]?.let { integer("--localport", 0) },
         "--allow-write" in flags,
+        if ("--4e" in flags) FrameType.FRAME_4E else FrameType.FRAME_3E,
+        if ("--ascii" in flags) DataMode.ASCII else DataMode.BINARY,
     ).also(::validateArgs)
 }
 
@@ -148,6 +157,8 @@ internal fun validateArgs(args: CliArgs) {
     val limit = if (args.bit) 3584 else 960
     require(points in 1..limit) { "${if (args.bit) "비트" else "워드"} 점수는 1..$limit 범위로 지정하세요." }
     val span = if (!args.bit && args.device.isBit) points.toLong() * 16 else points.toLong()
+    if (args.dataMode == DataMode.ASCII && !args.device.isHexNotation)
+        require(args.device.number.toLong() + span <= 1_000_000) { "ASCII 십진 주소 범위를 확인하세요." }
     require(args.device.number >= 0 && args.device.number.toLong() + span - 1 <= 0xFFFFFF) {
         "요청 주소 전체를 24비트 주소 범위 0..16777215 안에 지정하세요."
     }
@@ -216,7 +227,8 @@ internal suspend fun runCli(
 }
 
 private suspend fun exchangeFrame(args: CliArgs, frame: ByteArray): ByteArray {
-    val config = ConnectionConfig(args.ip, args.port, timeoutMs = 4000L, connectTimeoutMs = 4000L, maxRetry = 0)
+    val config = ConnectionConfig(args.ip, args.port, timeoutMs = 4000L, connectTimeoutMs = 4000L,
+        maxRetry = 0, frameType = args.frameType, dataMode = args.dataMode)
     return if (args.udp) {
         McDatagramClient(config, localPort = args.localPort).use { client ->
             client.connect()
@@ -271,7 +283,7 @@ internal fun writeUncertaintyText(): String =
     "쓰기 요청 후 응답을 확인하지 못하면 PLC에 적용되었을 수 있습니다. 자동 재전송하지 않습니다. 재실행 전에 PLC 상태를 확인하세요."
 
 internal fun usageText(): String = """
-melsec-cli: Mitsubishi MELSEC MC Protocol CLI (3E Binary TCP/UDP)
+melsec-cli: Mitsubishi MELSEC MC Protocol CLI (TCP/UDP)
 
 사용법:
   melsec-cli --ip <IP> [--port <PORT>] [--udp] read --device <DEVICE> [--count <N>] [--bit]
@@ -295,7 +307,7 @@ melsec-cli: Mitsubishi MELSEC MC Protocol CLI (3E Binary TCP/UDP)
   비트 디바이스를 워드 단위로 접근하면 한 워드가 인접 16개 비트를 포함합니다.
   write는 설비 동작에 영향을 줄 수 있습니다. 대상 주소와 쓰기 값을 확인하세요.
   ${writeUncertaintyText()}
-  지원 범위는 3E Binary입니다. 4E와 ASCII 옵션은 지원하지 않습니다.
+  기본 형식은 3E Binary입니다. JSON 읽기에서 --4e와 --ascii를 각각 또는 함께 지정할 수 있습니다.
 
 읽기 예제 (예약 예제 주소이므로 실제 PLC 주소와 포트로 바꾸세요):
   melsec-cli --ip 192.0.2.10 --port 1025 read --device D0 --count 10
@@ -315,6 +327,35 @@ melsec-cli: Mitsubishi MELSEC MC Protocol CLI (3E Binary TCP/UDP)
 
 fun printUsage() = println(usageText())
 
+// Compare the route, 4E serial and reserved field before interpreting even an error reply.
+private fun checkReadReply(args: CliArgs, tx: ByteArray, rx: ByteArray) {
+    val four = args.frameType == FrameType.FRAME_4E
+    val ascii = args.dataMode == DataMode.ASCII
+    val header = (if (four) 13 else 9) * (if (ascii) 2 else 1)
+    val start = header + if (ascii) 4 else 2
+    require(rx.size >= start)
+    if (ascii) {
+        val text = rx.toString(Charsets.US_ASCII)
+        require(text.all { it in "0123456789ABCDEFabcdef" })
+        require(text.startsWith(if (four) "D400" else "D000"))
+        require((4 until header - 4).all { rx[it] == tx[it] })
+        require(text.substring(header - 4, header).toInt(16) == rx.size - header)
+        if (text.substring(header, start) != "0000") return
+        require(rx.size == start + args.count * if (args.bit) 1 else 4)
+        if (args.bit) require(text.substring(start).all { it == '0' || it == '1' })
+    } else {
+        require(rx[0] == (if (four) 0xD4 else 0xD0).toByte())
+        require((1 until header - 2).all { rx[it] == tx[it] })
+        require((rx[header - 2].toInt() and 255) + (rx[header - 1].toInt() and 255) * 256 == rx.size - header)
+        if (rx[header].toInt() != 0 || rx[header + 1].toInt() != 0) return
+        require(rx.size == start + (if (args.bit) (args.count + 1) / 2 else args.count * 2))
+        if (args.bit) {
+            for (i in start until rx.size) require(rx[i].toInt() and 0xEE == 0)
+            if (args.count % 2 == 1) require(rx.last().toInt() and 15 == 0)
+        }
+    }
+}
+
 // Only fixed error codes and validated device identifiers enter this JSON protocol.
 private suspend fun runJson(
     tokens: Array<String>, output: (String) -> Unit,
@@ -326,14 +367,16 @@ private suspend fun runJson(
     }
     val args: CliArgs
     val tx: ByteArray
+    val encoder: McFrameEncoder
     try {
         require(tokens.count { it == "--json" } == 1)
         val plain = tokens.filterNot { it == "--json" }.toMutableList()
         if ("--ip" !in plain) plain.addAll(listOf("--ip", "127.0.0.1"))
         if ("--port" !in plain) plain.addAll(listOf("--port", "5007"))
-        args = parseArgs(plain.toTypedArray())
+        args = parseArgs(plain.toTypedArray(), true)
         require(args.command == "read")
-        tx = buildTxFrame(args)
+        encoder = McFrameEncoder(frameType = args.frameType, dataMode = args.dataMode)
+        tx = buildTxFrame(args, encoder)
     } catch (_: IllegalArgumentException) {
         return fail("arguments", exit = 2)
     } catch (_: McProtocolException) {
@@ -341,12 +384,11 @@ private suspend fun runJson(
     }
     return try {
         val rx = exchange(args, tx)
-        if (rx.size < 11 || rx[0] != 0xD0.toByte() || rx[1] != 0.toByte() ||
-            (2..6).any { rx[it] != tx[it] }) return fail("protocol")
-        formatResponse(args, rx) // Same strict header, length, end code and nibble checks as text mode.
-        val values = if (args.bit) McFrameDecoder().decodeBitReadResponse(rx, args.count)
+        checkReadReply(args, tx, rx)
+        val decoder = McFrameDecoder()
+        val values = if (args.bit) decoder.decodeBitReadResponse(rx, args.count, args.frameType, args.dataMode, encoder.lastSerialNo)
             .joinToString(",") { if (it) "1" else "0" }
-        else McFrameDecoder().decodeResponse(rx).words.joinToString(",")
+        else decoder.decodeResponse(rx, args.frameType, args.dataMode, encoder.lastSerialNo).words.joinToString(",")
         val radix = if (args.device.isHexNotation) 16 else 10
         output("""{"ok":true,"device":"${args.device}","index":${args.device.number},"radix":$radix,"values":[$values],"endCode":"0000"}""")
         0
